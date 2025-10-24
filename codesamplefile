@@ -1,0 +1,228 @@
+(THIS IS THE MAIN SCRIPT AKA SERVER SCRIPT)
+ 
+local BuildingFolder = game.Workspace:WaitForChild('Buildings') --This'll get the folder that'll store the buildings after waiting for it to load
+ 
+local mapModule = require(game.ServerScriptService:WaitForChild('Modules').MapModule) --This'll get/require the modulescript we'll use that'll essentially be used to generate the maps 
+ 
+local Availablemaps = { -- simple table that will store the *available* buildings names
+	'Harbor',
+	'RobloxHq'
+}
+ 
+local PlayersVoted1 = {} --these two tables here will be used to store all the votes made by players
+local PlayersVoted2 = {}
+ 
+local debounce = false --this will be used as a cooldown to prevent any mistakes like voting twice for example
+game.ReplicatedStorage:WaitForChild('Remotes').VotingEvent.OnServerEvent:Connect(function(Player, buttons)--how this works is we respond to the event that we fired from the previous local script with information to work with like the button that was activated/clicked
+ 
+	local name = Player.Name --getting the players username
+ 
+	local Map1 = buttons.Parent['Map1'] --these two variables are going to get the buttons, map1 is a button that returns a different map than the map2
+	local Map2 = buttons.Parent['Map2']
+ 
+	local Votes1 = Map1['Votes'] --same thing here but instead of maps these are just going to be numbervalues that we are getting
+	local Votes2 = Map2['Votes']
+		if buttons.Name == 'Map1' then --this is going to check if the button pressed is map1
+ 
+			if table.find(PlayersVoted1, name) then return end --how this works is the table will look/find for the player that voted, if that same player is in the table then code will not cotinue
+			if table.find(PlayersVoted2, name) then --same thing here but instead of not continuing the code, since hes on the other table he has switched votes to map1
+ 
+				if debounce == false then
+					debounce = true
+ 
+					local index = table.find(PlayersVoted2, name) -- finding the player that wants to switch votes and putting him into a variable
+					table.remove(PlayersVoted2, index) --now we are removing the same player from the table/vote
+					table.insert(PlayersVoted1, name) -- continuing on we will move that player into the other table/vote
+ 
+					task.wait(0.1)
+					debounce = false
+				end
+			else
+ 
+				if debounce == false then
+					debounce = true
+ 
+					table.insert(PlayersVoted1, name) -- making sure the player gets inserted into the other table/vote
+ 
+					task.wait(0.1)
+					debounce = false
+				end
+			end
+			buttons['VoteLabel'].Text = 'Votes: '..#PlayersVoted1 --how this works is the value will be showed onto a text starting off with what i want the text to say in string and then connecting it to two dots and number of votes on the first map
+		Map2['VoteLabel'].Text = 'Votes: '..#PlayersVoted2--how this works is the value will be showed onto a text starting off with what i want the text to say in string and then connecting it to two dots and number of votes on the second map
+ 
+			Votes1.Value = #PlayersVoted1 --values will be to their corresponding table
+			Votes2.Value = #PlayersVoted2
+ 
+			task.wait(5) -- a wait so players have the time to vote
+ 
+			if #PlayersVoted1 > #PlayersVoted2 then -- how this works is we are comparing both maps's votes, if the first map has more votes than the second map then the first map will be chosen
+ 
+				print('Harbor Map!')
+				mapModule.Spawnmap(Availablemaps[1]) --using the module script we past required, we will now be using it for the map generation
+ 
+		elseif #PlayersVoted2 > #PlayersVoted1 then -- how this works is we are comparing both maps's votes, if the second map has more votes than the first map then the second map will be chosen
+ 
+				print('HQ Map!')
+				mapModule.Spawnmap(Availablemaps[2])--using the module script we past required, we will now be using it for the map generation
+ 
+			elseif #PlayersVoted1 == #PlayersVoted2 then -- how this works is, once we compare both maps's votes and both the maps's votes are tied then we'll just choose a random map lol
+ 
+				local choiceIndex = math.random(1,#Availablemaps) --getting a random number between 1 and the number of maps we have available in our past table
+				local choice = Availablemaps[choiceIndex] --now this will pick a random map utilizing the past variable we made (choiceindex )
+ 
+				print('Random Map!')
+				mapModule.Spawnmap(choice)--using the module script we past required, we will now be using it for the map generation
+ 
+			end
+ 
+		print(Votes1.Value, Votes2.Value)
+ 
+		table.clear(PlayersVoted1) --once maps have been voted the tables/votes will be cleared/emptied using table.clear
+		table.clear(PlayersVoted2)
+ 
+		buttons['VoteLabel'].Text = 'Votes: '..#PlayersVoted2 --updating what the text will say
+		Map1['VoteLabel'].Text = 'Votes: '..#PlayersVoted1
+ 
+		Votes1.Value = #PlayersVoted1
+		Votes2.Value = #PlayersVoted2
+ 
+	elseif buttons.Name == 'Map2' then --this is going to check if the button pressed is map2 and then the code will run just the same as ive explained above
+			if table.find(PlayersVoted2, name) then return end
+			if table.find(PlayersVoted1, name) then
+ 
+				local index = table.find(PlayersVoted1, name)
+				table.remove(PlayersVoted1, index)
+ 
+				if debounce == false then
+					debounce = true
+ 
+					local index = table.find(PlayersVoted1, name)
+					table.remove(PlayersVoted1, index)
+					table.insert(PlayersVoted2, name)
+ 
+					task.wait(0.1)
+					debounce = false
+				end
+			else
+ 
+				if debounce == false then
+					debounce = true
+ 
+					table.insert(PlayersVoted2, name)
+ 
+					task.wait(0.1)
+					debounce = false
+				end
+			end
+			buttons['VoteLabel'].Text = 'Votes: '..#PlayersVoted2
+			Map1['VoteLabel'].Text = 'Votes: '..#PlayersVoted1
+ 
+			Votes1.Value = #PlayersVoted1
+			Votes2.Value = #PlayersVoted2
+ 
+			task.wait(5)
+			if #PlayersVoted1 > #PlayersVoted2 then
+ 
+				print('Harbor Map!')
+				mapModule.Spawnmap(Availablemaps[1])
+ 
+ 
+			elseif #PlayersVoted2 > #PlayersVoted1 then
+ 
+				print('HQ Map!')
+				mapModule.Spawnmap(Availablemaps[2])
+ 
+ 
+			elseif #PlayersVoted1 == #PlayersVoted2 then
+ 
+				local choiceIndex = math.random(1,#Availablemaps)
+				local choiceKey = Availablemaps[choiceIndex]
+ 
+				print('Random Map!')
+				mapModule.Spawnmap(choiceKey)
+			end
+ 
+			table.clear(PlayersVoted1) --once maps have been voted the tables will be cleared
+			table.clear(PlayersVoted2)
+ 
+			buttons['VoteLabel'].Text = 'Votes: '..#PlayersVoted2 --updating what the text will say
+			Map1['VoteLabel'].Text = 'Votes: '..#PlayersVoted1
+ 
+			Votes1.Value = #PlayersVoted1
+			Votes2.Value = #PlayersVoted2
+	end	
+end)
+ 
+( THIS IS THE SECOND SCRIPT AKA THE LOCAL SCRIPT)
+ 
+local Player = game:GetService('Players').LocalPlayer
+ 
+local Gui = script.Parent.Parent
+local BuildingFolder = game.Workspace:WaitForChild('Buildings') --This'll get the folder that'll store the buildings after waiting for it to load
+ 
+local Availablemaps = { -- simple table that will store the *available* buildings names
+ 
+	'Harbor',
+ 
+	'RobloxHq'
+ 
+}
+ 
+while wait(1) do --while loop that fires every 1 second
+	if not Gui then return end -- doing this, if the gui is not loaded in yet, the code wont continue
+	if BuildingFolder:FindFirstChild(Availablemaps[1]) or BuildingFolder:FindFirstChild(Availablemaps[2]) then Gui.Enabled = false end --basically if theres still a map in the previous buildingfolder i just required using findfirstchild(*table with available map names that we made before*), the code will not continue.
+	----------------------------------------------------------------------------------------------------------------------------------
+	if #game.Players:GetPlayers() >=1 then --thisll detect if theres enough players in the game to run (you can change the value into something greater ensuring there are enough players to run the code)
+		Gui.Enabled = true -- this'll enable (make the gui visible) the gui so players can interact with the gui and vote.
+ 
+		for _,buttons in pairs(Gui['MainFrame']:GetChildren()) do --for loop that gets all the instances parented to the mainframe of the gui
+			if buttons:IsA('ImageButton') then --now what im doing here is ensuring that the button's class is an (imagebutton)
+				buttons.Activated:Connect(function() --once the button has been activated/clicked
+					game.ReplicatedStorage:WaitForChild('Remotes').VotingEvent:FireServer(buttons)--we'll finally fire the remote event to the server, this basically gives a signal that we can then use using a serverscript and information to pass to the server to work with. The information that we pass is the button that was clicked here
+				end)
+ 
+			end
+		end	
+	end
+end
+ 
+(AND FINALLY THIS IS THE MODULE SCRIPT)
+ 
+local module = {}
+ 
+local BuildingFolder = game.Workspace:WaitForChild('Buildings') --This'll get the folder that'll store the buildings after waiting for it to load
+local ArtilleryFolder = game.Workspace:WaitForChild('ArtilleryFolder')--This'll get the folder that'll store the artillery after waiting for it to load
+ 
+local Availablemaps = { -- simple table that will store the *available* buildings names
+	'Harbor',
+	'RobloxHq'
+}
+ 
+local debounce = false -- debounce variable which will be used as a cooldown to prevent any possible mistakes
+function module.Spawnmap(map)
+	if BuildingFolder:FindFirstChild(Availablemaps[1]) or BuildingFolder:FindFirstChild(Availablemaps[2]) then return end -- thisll detect if theres already a map in the previous buildingfolder and if there is, itll return and not continue the code
+	if debounce == false then
+		debounce = true
+ 
+		for _,artillery in pairs(ArtilleryFolder:GetChildren()) do --how this works is, the for loop will look for any possible artillery still in the folder to remove
+			if artillery then game:GetService('Debris'):AddItem(artillery,0) end --if we do find any artillery we'll add it to the debris service to get rid of it
+		end
+ 
+		local newMap = game.ReplicatedStorage['MapFolder']:WaitForChild(map):Clone() --how this works is now, we generate the new map using information passed from the previous serverscript
+		newMap.Parent = BuildingFolder --parenting it to the buildingfolder we previously got
+ 
+		for _,parts in pairs(newMap:GetChildren()) do --getting every part in the map we want to clone using a for loop
+			if parts:IsA('Model') then--detecting if the parts class is a model and if it is we will continue the code moving on
+				if parts.Name == 'Artillery' then parts.Parent = game.Workspace.ArtilleryFolder end --if the name of the part is artillery we'll parent it to the artilleryfolder we previously got
+				if parts.Name == 'Harbor' then parts.Parent = game.Workspace.Buildings end --if the name of the part is Harbor we'll parent it to the buildings folder we previously got
+				if newMap.Name == 'Harbor' then game:GetService('Debris'):AddItem(newMap,1) end --now, if the name of the map we cloned is Harbor we'll remove it using the debris service, why im doing this is because i dont want any empty models sitting around in the building folder which may interrupt code
+			end
+		end		
+ 
+		task.wait(1)
+		debounce = false
+	end
+end
+ 
+return module
